@@ -1,5 +1,5 @@
 import "./style.css";
-import { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
+import { FaceLandmarker, FilesetResolver, ImageSegmenter } from "@mediapipe/tasks-vision";
 
 const vision = await FilesetResolver.forVisionTasks("/mediapipe/wasm");
 const faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
@@ -7,6 +7,13 @@ const faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
   runningMode: "IMAGE",
   numFaces: 1,
 });
+const imageSegmenter = await ImageSegmenter.createFromOptions(vision, {
+  baseOptions: { modelAssetPath: "/mediapipe/selfie_multiclass_256x256.tflite" },
+  runningMode: "IMAGE",
+  outputCategoryMask: true,
+  outputConfidenceMasks: false,
+});
+const HAIR = 1;
 
 const NOSE = [
   // 眉間から鼻筋を下りる
@@ -121,15 +128,10 @@ fileInput.addEventListener("change", async () => {
       lines.push([toStar(start), toStar(end)]);
     }
   }
-  draw();
-});
-
-canvas.addEventListener("click", (event) => {
-  if (!photo) return;
-  const rect = canvas.getBoundingClientRect();
-  const x = event.clientX - rect.left;
-  const y = event.clientY - rect.top;
-  stars.push({ x, y, size: 2 });
+  const segmentation = imageSegmenter.segment(photo);
+  const mask = segmentation.categoryMask;
+  if (mask) addTopOutline(mask.getAsUint8Array(), mask.width, mask.height, HAIR);
+  segmentation.close();
   draw();
 });
 
