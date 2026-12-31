@@ -1,4 +1,12 @@
 import "./style.css";
+import { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
+
+const vision = await FilesetResolver.forVisionTasks("/mediapipe/wasm");
+const faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+  baseOptions: { modelAssetPath: "/mediapipe/face_landmarker.task" },
+  runningMode: "IMAGE",
+  numFaces: 1,
+});
 
 const fileInput = document.querySelector<HTMLInputElement>("#photo-input")!;
 const canvas = document.querySelector<HTMLCanvasElement>("#editor")!;
@@ -28,6 +36,16 @@ fileInput.addEventListener("change", async () => {
   canvas.width = Math.round(photo.width * scale);
   canvas.height = Math.round(photo.height * scale);
   stars.length = 0;
+  const result = faceLandmarker.detect(photo);
+  const face = result.faceLandmarks[0];
+  if (!face) {
+    draw();
+    alert("顔が見つかりませんでした");
+    return;
+  }
+  for (const point of face) {
+    stars.push({ x: point.x * canvas.width, y: point.y * canvas.height, size: 1.5 });
+  }
   draw();
 });
 
