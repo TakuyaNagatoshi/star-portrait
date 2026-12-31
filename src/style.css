@@ -21,3 +21,43 @@ main {
   color: #888;
   font-size: 0.85rem;
 }
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.tabs button,
+.actions button,
+#photo-input::file-selector-button {
+  background: transparent;
+  color: #e6e9f5;
+  border: 1px solid #3a3f4a;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tabs button:hover,
+.actions button:hover,
+#photo-input::file-selector-button:hover {
+  border-color: #9ecbff;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+#photo-input {
+  color: #a8adbd;
+}
+
+.tabs button[aria-pressed="true"] {
+  background: #9ecbff;
+  color: #000;
+  border-color: #9ecbff;
+}

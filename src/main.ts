@@ -25,22 +25,24 @@ const NOSE = [
   { start: 326, end: 327 },
 ];
 
-const EYEBROW_ENDS = [
-  { start: 46, end: 70 },
-  { start: 55, end: 107 },
-  { start: 276, end: 300 },
-  { start: 285, end: 336 },
+const EYEBROWS = [
+  { start: 70, end: 63 },
+  { start: 63, end: 105 },
+  { start: 105, end: 66 },
+  { start: 66, end: 107 },
+  { start: 300, end: 293 },
+  { start: 293, end: 334 },
+  { start: 334, end: 296 },
+  { start: 296, end: 336 },
 ];
 
 const PARTS = [
   FaceLandmarker.FACE_LANDMARKS_FACE_OVAL, // 顔の輪郭
   FaceLandmarker.FACE_LANDMARKS_LEFT_EYE, // 左目
   FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE, // 右目
-  FaceLandmarker.FACE_LANDMARKS_LEFT_EYEBROW, // 左眉
-  FaceLandmarker.FACE_LANDMARKS_RIGHT_EYEBROW, // 右眉
   FaceLandmarker.FACE_LANDMARKS_LIPS, // 唇
   NOSE, // 鼻
-  EYEBROW_ENDS, // 眉
+  EYEBROWS, // 眉
 ];
 
 const fileInput = document.querySelector<HTMLInputElement>("#photo-input")!;
@@ -52,8 +54,21 @@ type Star = { x: number; y: number; size: number };
 const stars: Star[] = [];
 const lines: [number, number][] = [];
 let photo: ImageBitmap | null = null;
+let photoVisible = true;
+const photoTab = document.querySelector<HTMLButtonElement>("#tab-photo")!;
+const starsTab = document.querySelector<HTMLButtonElement>("#tab-stars")!;
 
-function draw(showPhoto = true) {
+function setPhotoVisible(visible: boolean) {
+  photoVisible = visible;
+  photoTab.setAttribute("aria-pressed", String(visible));
+  starsTab.setAttribute("aria-pressed", String(!visible));
+  draw();
+}
+
+photoTab.addEventListener("click", () => setPhotoVisible(true));
+starsTab.addEventListener("click", () => setPhotoVisible(false));
+
+function draw(showPhoto = photoVisible) {
   if (!photo) return;
   if (showPhoto) {
     ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);

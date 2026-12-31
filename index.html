@@ -10,6 +10,10 @@
     <main>
       <h1>Star Portrait</h1>
       <input type="file" id="photo-input" accept="image/*" />
+      <div class="tabs">
+        <button id="tab-photo" aria-pressed="true">Photo</button>
+        <button id="tab-stars" aria-pressed="false">Stars only</button>
+      </div>
       <canvas id="editor"></canvas>
       <div class="actions">
         <button id="download-png">Download PNG</button>
