@@ -14,6 +14,10 @@ const imageSegmenter = await ImageSegmenter.createFromOptions(vision, {
   outputConfidenceMasks: false,
 });
 const HAIR = 1;
+const RAY_COUNT = 120;
+const SIMPLIFY_EPSILON = 6;
+const MIN_CHAIN = 5;
+type Point = { x: number; y: number };
 
 const NOSE = [
   // 眉間から鼻筋を下りる
@@ -75,6 +79,69 @@ function setPhotoVisible(visible: boolean) {
 photoTab.addEventListener("click", () => setPhotoVisible(true));
 starsTab.addEventListener("click", () => setPhotoVisible(false));
 
+function traceOutline(labels: Uint8Array, maskWidth: number, maskHeight: number, category: number, center: Point) {
+  const chains: Point[][] = [];
+  let chain: Point[] = [];
+  const maxRadius = Math.hypot(canvas.width, canvas.height);
+  for (let i = 0; i < RAY_COUNT; i++) {
+    const angle = Math.PI / 2 + (i / RAY_COUNT) * Math.PI * 2;
+    let farthest: Point | null = null;
+    for (let r = 0; r < maxRadius; r++) {
+      const x = center.x + Math.cos(angle) * r;
+      const y = center.y + Math.sin(angle) * r;
+      if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) break;
+      const maskX = Math.floor((x / canvas.width) * maskWidth);
+      const maskY = Math.floor((y / canvas.height) * maskHeight);
+      if (labels[maskY * maskWidth + maskX] === category) farthest = { x, y };
+    }
+    if (farthest) {
+      chain.push(farthest);
+    } else if (chain.length > 0) {
+      chains.push(chain);
+      chain = [];
+    }
+  }
+  if (chain.length > 0) chains.push(chain);
+  return chains.filter((points) => points.length >= MIN_CHAIN);
+}
+
+function distanceToLine(point: Point, a: Point, b: Point) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const length = Math.hypot(dx, dy);
+  if (length === 0) return Math.hypot(point.x - a.x, point.y - a.y);
+  return Math.abs(dx * (a.y - point.y) - dy * (a.x - point.x)) / length;
+}
+
+function simplify(points: Point[], epsilon: number): Point[] {
+  if (points.length < 3) return points;
+  const first = points[0];
+  const last = points[points.length - 1];
+  let maxDistance = 0;
+  let index = 0;
+  for (let i = 1; i < points.length - 1; i++) {
+    const distance = distanceToLine(points[i], first, last);
+    if (distance > maxDistance) {
+      maxDistance = distance;
+      index = i;
+    }
+  }
+  if (maxDistance <= epsilon) return [first, last];
+  const left = simplify(points.slice(0, index + 1), epsilon);
+  const right = simplify(points.slice(index), epsilon);
+  return [...left.slice(0, -1), ...right];
+}
+
+function addChain(points: Point[]) {
+  let previous: number | null = null;
+  for (const point of points) {
+    stars.push({ x: point.x, y: point.y, size: 1.5 });
+    const current = stars.length - 1;
+    if (previous !== null) lines.push([previous, current]);
+    previous = current;
+  }
+}
+
 function draw(showPhoto = photoVisible) {
   if (!photo) return;
   if (showPhoto) {
@@ -130,7 +197,11 @@ fileInput.addEventListener("change", async () => {
   }
   const segmentation = imageSegmenter.segment(photo);
   const mask = segmentation.categoryMask;
-  if (mask) addTopOutline(mask.getAsUint8Array(), mask.width, mask.height, HAIR);
+  if (mask) {
+    const center = { x: face[168].x * canvas.width, y: face[168].y * canvas.height };
+    const chains = traceOutline(mask.getAsUint8Array(), mask.width, mask.height, HAIR, center);
+    for (const chain of chains) addChain(simplify(chain, SIMPLIFY_EPSILON));
+  }
   segmentation.close();
   draw();
 });
