@@ -24,6 +24,7 @@ export function downloadJson(stars: Star[], settings: Settings) {
     width: OUT_WIDTH,
     height: OUT_HEIGHT,
     palette: PALETTE,
+    brightness: settings.brightness,
     stars: visibleStars(stars, settings).map((star) => ({
       x: round(star.x),
       y: round(star.y),
