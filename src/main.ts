@@ -53,9 +53,14 @@ const stars: Star[] = [];
 const lines: [number, number][] = [];
 let photo: ImageBitmap | null = null;
 
-function draw() {
+function draw(showPhoto = true) {
   if (!photo) return;
-  ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
+  if (showPhoto) {
+    ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
+  } else {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
   ctx.strokeStyle = "rgba(158, 203, 255, 0.6)";
   ctx.lineWidth = 1;
   for (const [a, b] of lines) {
@@ -111,4 +116,52 @@ canvas.addEventListener("click", (event) => {
   const y = event.clientY - rect.top;
   stars.push({ x, y, size: 2 });
   draw();
+});
+
+const OUT_WIDTH = 300;
+const OUT_HEIGHT = 340;
+const PADDING = 20;
+
+function download(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+document.querySelector("#download-png")!.addEventListener("click", () => {
+  if (stars.length === 0) return;
+  draw(false);
+  canvas.toBlob((blob) => {
+    if (blob) download(blob, "star-portrait.png");
+  });
+  draw();
+});
+
+document.querySelector("#download-json")!.addEventListener("click", () => {
+  if (stars.length === 0) return;
+  const xs = stars.map((star) => star.x);
+  const ys = stars.map((star) => star.y);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const boxWidth = Math.max(...xs) - minX;
+  const boxHeight = Math.max(...ys) - minY;
+  const scale = Math.min((OUT_WIDTH - PADDING * 2) / boxWidth, (OUT_HEIGHT - PADDING * 2) / boxHeight);
+  const offsetX = (OUT_WIDTH - boxWidth * scale) / 2;
+  const offsetY = (OUT_HEIGHT - boxHeight * scale) / 2;
+  const round = (value: number) => Math.round(value * 10) / 10;
+  const data = {
+    width: OUT_WIDTH,
+    height: OUT_HEIGHT,
+    stars: stars.map((star) => ({
+      x: round((star.x - minX) * scale + offsetX),
+      y: round((star.y - minY) * scale + offsetY),
+      size: star.size,
+    })),
+    lines,
+  };
+  const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+  download(blob, "portrait.json");
 });
