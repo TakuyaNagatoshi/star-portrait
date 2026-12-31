@@ -11,10 +11,15 @@
       <h1>Star Portrait</h1>
       <input type="file" id="photo-input" accept="image/*" />
       <div class="tabs">
-        <button id="tab-photo" aria-pressed="true">Photo</button>
-        <button id="tab-stars" aria-pressed="false">Stars only</button>
+        <button id="tab-stars" aria-pressed="true">Stars only</button>
+        <button id="tab-photo" aria-pressed="false">Photo</button>
       </div>
       <canvas id="editor"></canvas>
+      <div class="controls">
+        <label>Stars <input type="range" id="count" min="0.2" max="1" step="0.05" value="1" /></label>
+        <label>Brightness <input type="range" id="brightness" min="0.4" max="2" step="0.1" value="1" /></label>
+        <label>Size <input type="range" id="size" min="0.5" max="2" step="0.1" value="1" /></label>
+      </div>
       <div class="actions">
         <button id="download-png">Download PNG</button>
         <button id="download-json">Download JSON</button>

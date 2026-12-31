@@ -28,11 +28,11 @@ canvas.width = OUT_WIDTH * SCALE; // 実際のピクセル数は出力の 2 倍
 canvas.height = OUT_HEIGHT * SCALE; // 高さも 2 倍
 ctx.scale(SCALE, SCALE); // 以後は 300×340 の座標で描けば、自動で 2 倍になる
 
-type Star = { x: number; y: number; size: number; part: Part }; // 星 1 つの型
+type Star = { x: number; y: number; size: number; part: Part; rank: number };
 const stars: Star[] = []; // 星の一覧
 let photo: ImageBitmap | null = null; // 読み込んだ写真
 let photoBox = { x: 0, y: 0, width: 0, height: 0 }; // 写真を canvas のどこに描くか
-let photoVisible = true; // 写真を表示するか
+let photoVisible = false; // 写真を表示するか
 const photoTab = document.querySelector<HTMLButtonElement>("#tab-photo")!; // Photo タブ
 const starsTab = document.querySelector<HTMLButtonElement>("#tab-stars")!; // Stars only タブ
 
@@ -92,9 +92,44 @@ function generateStars(labels: Uint8Array, maskWidth: number, maskHeight: number
         size = 0.5 + 0.5 * (1 - brightness / SHADOW) * Math.random(); // 小さめの星にする
       }
       const jitter = () => (Math.random() - 0.5) * FACE_GRID * 0.8; // 格子っぽさを消すための小さなずれ
-      stars.push({ x: x + jitter(), y: y + jitter(), size, part }); // 星を追加する
+      stars.push({ x: x + jitter(), y: y + jitter(), size, part, rank: Math.random() });
     }
   }
+}
+
+const settings = { count: 1, brightness: 1, size: 1 };
+
+function bindSlider(key: keyof typeof settings) {
+  const input = document.querySelector<HTMLInputElement>(`#${key}`)!;
+  input.addEventListener("input", () => {
+    settings[key] = Number(input.value);
+    draw();
+  });
+}
+bindSlider("count");
+bindSlider("brightness");
+bindSlider("size");
+
+function createGlow(color: string) {
+  const glow = document.createElement("canvas");
+  glow.width = glow.height = 32;
+  const glowCtx = glow.getContext("2d")!;
+  const gradient = glowCtx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gradient.addColorStop(0, color);
+  gradient.addColorStop(1, "transparent");
+  glowCtx.fillStyle = gradient;
+  glowCtx.fillRect(0, 0, 32, 32);
+  return glow;
+}
+const GLOWS: Record<Part, HTMLCanvasElement> = {
+  face: createGlow(PALETTE.face),
+  neck: createGlow(PALETTE.neck),
+  hair: createGlow(PALETTE.hair),
+  body: createGlow(PALETTE.body),
+};
+
+function visibleStars() {
+  return stars.filter((star) => star.rank <= settings.count);
 }
 
 function draw(showPhoto = photoVisible) {
@@ -103,13 +138,19 @@ function draw(showPhoto = photoVisible) {
   ctx.fillRect(0, 0, OUT_WIDTH, OUT_HEIGHT); // 全体を黒で塗る
   if (!photo) return; // 写真がまだ無ければ終わり
   if (showPhoto) ctx.drawImage(photo, photoBox.x, photoBox.y, photoBox.width, photoBox.height); // 写真を描く
-  for (const star of stars) {
-    // 星を 1 つずつ描く
-    ctx.fillStyle = PALETTE[star.part]; // 部位の色
-    ctx.beginPath(); // 新しい円を始める
-    ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2); // 円を描く
+  for (const star of visibleStars()) {
+    const radius = star.size * settings.size;
+    if (settings.brightness > 1) {
+      ctx.globalAlpha = (settings.brightness - 1) * 0.6;
+      ctx.drawImage(GLOWS[star.part], star.x - radius * 4, star.y - radius * 4, radius * 8, radius * 8);
+    }
+    ctx.globalAlpha = Math.min(1, settings.brightness);
+    ctx.fillStyle = PALETTE[star.part];
+    ctx.beginPath();
+    ctx.arc(star.x, star.y, radius, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.globalAlpha = 1;
 }
 
 fileInput.addEventListener("change", async () => {
@@ -158,17 +199,15 @@ document.querySelector("#download-json")!.addEventListener("click", () => {
   if (stars.length === 0) return; // 星が無ければ何もしない
   const round = (value: number) => Math.round(value * 10) / 10; // 小数点以下 1 桁に丸める
   const data = {
-    version: 2, // 形式のバージョン
     width: OUT_WIDTH, // 幅
     height: OUT_HEIGHT, // 高さ
     palette: PALETTE, // 部位ごとの色
-    stars: stars.map((star) => ({
+    stars: visibleStars().map((star) => ({
       x: round(star.x),
       y: round(star.y),
-      size: Math.round(star.size * 100) / 100,
+      size: Math.round(star.size * settings.size * 100) / 100,
       part: star.part,
     })), // 星（座標はもう 300×340 なので変換不要）
-    lines: [], // 線は使わない（ポートフォリオ側が lines を読むので空で残す）
   };
   download(new Blob([JSON.stringify(data)], { type: "application/json" }), "portrait.json");
 });
