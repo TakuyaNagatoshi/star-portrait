@@ -9,7 +9,8 @@
   <body>
     <main>
       <h1>Star Portrait</h1>
-      <input type="file" id="photo-input" accept="image/*" />
+      <input type="file" id="photo-input" accept="image/*" disabled />
+      <p id="status" class="note" aria-live="polite">Loading model…</p>
       <div class="tabs">
         <button id="tab-stars" aria-pressed="true">Stars only</button>
         <button id="tab-photo" aria-pressed="false">Photo</button>

@@ -13,6 +13,10 @@ const photoTab = document.querySelector<HTMLButtonElement>("#tab-photo")!;
 const starsTab = document.querySelector<HTMLButtonElement>("#tab-stars")!;
 const pngButton = document.querySelector<HTMLButtonElement>("#download-png")!;
 const jsonButton = document.querySelector<HTMLButtonElement>("#download-json")!;
+const statusText = document.querySelector<HTMLParagraphElement>("#status")!;
+
+fileInput.disabled = false;
+statusText.hidden = true;
 
 canvas.width = OUT_WIDTH * SCALE;
 canvas.height = OUT_HEIGHT * SCALE;

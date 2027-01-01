@@ -81,3 +81,8 @@ main {
   flex: 1;
   accent-color: #9ecbff;
 }
+
+#photo-input:disabled::file-selector-button {
+  opacity: 0.5;
+  cursor: wait;
+}
