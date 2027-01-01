@@ -22,13 +22,17 @@ main {
   font-size: 0.85rem;
 }
 
-.tabs {
-  display: flex;
-  gap: 8px;
-  margin-top: 16px;
+.lead {
+  margin: 8px 0 0;
+  font-size: 1.05rem;
 }
 
-.tabs button,
+.privacy {
+  margin: 4px 0 20px;
+  color: #9ecbff;
+  font-size: 0.9rem;
+}
+
 .actions button,
 #photo-input::file-selector-button {
   background: transparent;
@@ -40,7 +44,6 @@ main {
   cursor: pointer;
 }
 
-.tabs button:hover,
 .actions button:hover,
 #photo-input::file-selector-button:hover {
   border-color: #9ecbff;
@@ -54,12 +57,6 @@ main {
 
 #photo-input {
   color: #a8adbd;
-}
-
-.tabs button[aria-pressed="true"] {
-  background: #9ecbff;
-  color: #000;
-  border-color: #9ecbff;
 }
 
 .controls {
