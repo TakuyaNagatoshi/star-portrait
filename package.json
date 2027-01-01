@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "setup": "mkdir -p public/mediapipe && cp -R node_modules/@mediapipe/tasks-vision/wasm public/mediapipe/ && curl -fsSL -o public/mediapipe/selfie_multiclass_256x256.tflite https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",

@@ -1,9 +1,9 @@
 import { FilesetResolver, ImageSegmenter } from "@mediapipe/tasks-vision";
 import type { Mask } from "./types";
 
-const vision = await FilesetResolver.forVisionTasks("/mediapipe/wasm");
+const vision = await FilesetResolver.forVisionTasks(`${import.meta.env.BASE_URL}mediapipe/wasm`);
 const imageSegmenter = await ImageSegmenter.createFromOptions(vision, {
-  baseOptions: { modelAssetPath: "/mediapipe/selfie_multiclass_256x256.tflite" },
+  baseOptions: { modelAssetPath: `${import.meta.env.BASE_URL}mediapipe/selfie_multiclass_256x256.tflite` },
   runningMode: "IMAGE",
   outputCategoryMask: true, // 各ピクセルの種類の番号を出力する
   outputConfidenceMasks: false,
